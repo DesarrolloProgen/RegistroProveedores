@@ -33,21 +33,22 @@ function validar_telefono(telefono) {
 
 /** Para el caso actual, el id del elemento de cada campo de POST /. */
 function camposDelCaso() {
+  /* Razón social y contacto son los mismos campos para nacional y exterior */
   const campos = {
     tipoRegistro: "t_registro",
     tipoEmpresa: "t_empresa",
     pais: "pais",
+    nombre: "nombreUsuario",
+    contactoNombre: "nombreContacto1",
+    contactoTelefono: "telefonoContacto1",
+    contactoCorreo: "correoContacto1",
     contactoProgenId: "nombreContactoProgen",
     aceptaTratamientoDatos: "aceptaTratamientoDatos",
   };
   if (esExterior()) {
     return Object.assign(campos, {
       ciudad: "ciudadExterior",
-      nombre: "nombreProveedorExterior",
       direccion: "direccion",
-      contactoNombre: "nombreContacto",
-      contactoTelefono: "telefonoContacto",
-      contactoCorreo: "correoContacto",
       contactoCargo: "cargo",
       moneda: "moneda",
       tipoActividad: "tipoactividad",
@@ -57,13 +58,9 @@ function camposDelCaso() {
   const nit = document.getElementById("t_identificacion").value === "NIT";
   return Object.assign(campos, {
     ciudad: "ciudad",
-    nombre: "nombreUsuario",
     tipoIdentificacion: "t_identificacion",
     numeroIdentificacion: nit ? "numeroNIT" : "cc",
     digitoVerificacion: "codigoNIT",
-    contactoNombre: "nombreContacto1",
-    contactoTelefono: "telefonoContacto1",
-    contactoCorreo: "correoContacto1",
     condicionPagoId: "condicionPagoNacional",
   });
 }
@@ -78,12 +75,17 @@ function valorCampo(campo) {
 /* ------------------------------------------------------------------------------------- */
 
 function limpiarMarcas() {
-  document.querySelectorAll("#formulario .is-invalid").forEach(function (el) {
-    el.classList.remove("is-invalid");
-  });
+  document.querySelectorAll("#formulario .is-invalid").forEach(desmarcar);
   document.querySelectorAll("#formulario .mensaje-campo").forEach(function (el) {
     el.remove();
   });
+}
+
+/** Lo que el usuario ve de un campo: el contenedor de Select2, el grupo segmentado o el propio input. */
+function elementoVisible(el) {
+  if ($(el).hasClass("select2-hidden-accessible")) return el.nextElementSibling.querySelector(".select2-selection");
+  if (el.hasAttribute("data-segmentado")) return document.querySelector('.segmentado[data-para="' + el.id + '"]');
+  return el;
 }
 
 /** Marca un campo de POST / (`details[].field` del backend) con su mensaje. */
@@ -91,31 +93,45 @@ function marcarCampo(campo, mensaje) {
   const id = camposDelCaso()[campo];
   const el = id && document.getElementById(id);
   if (!el) return false;
-  /* Los desplegables con buscador (Select2) se ven en su contenedor */
-  const visible = $(el).hasClass("select2-hidden-accessible")
-    ? el.nextElementSibling.querySelector(".select2-selection")
-    : el;
+  const visible = elementoVisible(el);
   visible.classList.add("is-invalid");
-  const casilla = el.closest(".form-check");
-  const fila = casilla || el.closest(".row");
-  if (fila.querySelector('.mensaje-campo[data-campo="' + campo + '"]')) return true;
-  const aviso = document.createElement("div");
-  aviso.className = casilla ? "mensaje-campo" : "mensaje-campo col-md-9 offset-md-3";
+  const contenedor = el.closest(".casilla") || el.closest(".campo");
+  if (!contenedor) return false;
+  if (contenedor.querySelector('.mensaje-campo[data-campo="' + campo + '"]')) return true;
+  const aviso = document.createElement("p");
+  aviso.className = "mensaje-campo";
+  aviso.id = "error-" + campo;
   aviso.setAttribute("data-campo", campo);
   aviso.textContent = mensaje;
-  fila.appendChild(aviso);
+  contenedor.appendChild(aviso);
+  /* El lector de pantalla anuncia el error al llegar al campo */
+  const describe = visible.getAttribute("aria-describedby") || "";
+  visible.setAttribute("aria-describedby", (describe + " " + aviso.id).trim());
+  if (visible.tagName !== "DIV") visible.setAttribute("aria-invalid", "true");
   return true;
+}
+
+/** Quita la marca de error y su referencia en aria-describedby. */
+function desmarcar(visible) {
+  if (!visible) return;
+  visible.classList.remove("is-invalid");
+  visible.removeAttribute("aria-invalid");
+  const describe = (visible.getAttribute("aria-describedby") || "")
+    .split(" ")
+    .filter(function (id) {
+      return id && id.indexOf("error-") !== 0;
+    })
+    .join(" ");
+  if (describe) visible.setAttribute("aria-describedby", describe);
+  else visible.removeAttribute("aria-describedby");
 }
 
 /* Al corregir un campo se quita su marca */
 $(document).on("input change", "#formulario", function (e) {
   const el = e.target;
   if (!el || !el.id) return;
-  el.classList.remove("is-invalid");
-  if (el.nextElementSibling && el.nextElementSibling.querySelector) {
-    const select2 = el.nextElementSibling.querySelector(".select2-selection");
-    if (select2) select2.classList.remove("is-invalid");
-  }
+  desmarcar(el);
+  desmarcar(elementoVisible(el));
   const campo = Object.keys(camposDelCaso()).find(function (c) {
     return camposDelCaso()[c] === el.id;
   });
@@ -146,7 +162,7 @@ function problemasEnDatos() {
     problema("pais", "Elige el país.");
     return problemas;
   }
-  if (vacio("ciudad")) problema("ciudad", "Escribe la ciudad.");
+  if (vacio("ciudad")) problema("ciudad", esExterior() ? "Escribe la ciudad." : "Elige el municipio.");
 
   if (esExterior()) {
     if (vacio("nombre")) problema("nombre", "Escribe el nombre o la razón social.");
@@ -214,12 +230,22 @@ function validaciones() {
     const file = input.files[0];
     const problema = file && problemaConArchivo(file, input);
     if (!problema) return;
-    pintarEstado(input, "rechazado", problema);
+    pintarEstado(input, "invalido", problema);
     mensajes.push(documentoDe(input).label + ": " + problema);
   });
   const faltantes = documentosSinArchivo();
   marcarFaltantes(faltantes);
 
+  /* Sólo faltan documentos: alerta ámbar que los nombra */
+  if (faltantes.length && mensajes.length === 0) {
+    mostrarFaltantes(
+      faltantes.length === 1
+        ? "Falta 1 documento obligatorio para enviar"
+        : "Faltan " + faltantes.length + " documentos obligatorios para enviar",
+      faltantes,
+    );
+    return false;
+  }
   if (faltantes.length) {
     mensajes.push("Faltan documentos obligatorios: " + faltantes.map(etiquetaDocumento).join(", ") + ".");
   }

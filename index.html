@@ -1,13 +1,12 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
   <head>
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, shrink-to-fit=no"
-    />
-    <meta http-equiv="Content-Type" content="text/html;charset=UTF-8" />
     <meta charset="UTF-8" />
-    <!-- Bootstrap CSS -->
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inscripción de proveedores PROGEN</title>
+    <!-- Sin favicon propio: evita que el navegador pida /favicon.ico y dé 404 -->
+    <link rel="icon" href="data:," />
+    <!-- Bootstrap CSS (sólo el reset) -->
     <link
       rel="stylesheet"
       href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css"
@@ -15,955 +14,541 @@
       crossorigin="anonymous"
     />
     <!-- Select2 (desplegables con buscador) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css"
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap"
     />
-    <link rel="stylesheet" href="./styles/style.css" />
-    <title>Registro Proveedores</title>
+    <!-- Estilos propios: van después de Bootstrap y Select2 para sobrescribirlos -->
+    <link rel="stylesheet" href="./css/progen.css" />
   </head>
-  <body style="overflow-x: hidden">
-    <!-- Aviso si no se pudo cargar el formulario (GET /formulario) -->
-    <div id="errorCatalogo" class="alert alert-danger" style="display: none">
-      <span id="errorCatalogoTexto"></span>
-      <button type="button" class="btn btn-sm btn-outline-danger ml-2" onclick="cargarCatalogo()">
-        Reintentar
-      </button>
-    </div>
-
-    <!-- Pantalla de confirmación (tras POST /:numero/enviar) -->
-    <div id="confirmacion" style="display: none">
-      <fieldset class="border p-2">
-        <legend class="w-auto" style="margin-left: 50px; font-size: large">
-          Solicitud recibida
-        </legend>
-        <p class="numero-registro" id="numeroRegistro"></p>
-        <p>Tu solicitud está en revisión; te escribiremos al correo de contacto.</p>
-        <button type="button" class="btn btn-success" onclick="location.reload()">
-          Hacer otro registro
+  <body>
+    <div class="pagina">
+      <!-- Cabecera mientras se suben los documentos (diseño 2): la pinta main.js -->
+      <section id="cabeceraSubida" class="cabecera-subida" style="display: none" aria-labelledby="tituloSubida">
+        <p id="solicitudCreada" class="cabecera-subida-numero"></p>
+        <h1 id="tituloSubida" tabindex="-1">Estamos subiendo tus documentos</h1>
+        <p id="textoSubida" class="cabecera-subida-texto">
+          No cierres esta página. Los que tienen revisión automática tardan unos segundos cada uno.
+        </p>
+        <button type="button" class="btn-terciario cabecera-subida-corregir" onclick="salirModoSubida()">
+          Corregir mis datos
         </button>
-      </fieldset>
+      </section>
+
+      <!-- Aviso si no se pudo cargar el formulario (GET /formulario) -->
+      <div id="errorCatalogo" class="alerta alerta--error" role="alert" style="display: none">
+        <span id="errorCatalogoTexto"></span>
+        <button type="button" class="btn-secundario" onclick="cargarCatalogo()">Reintentar</button>
+      </div>
+
+      <!-- Pantalla de confirmación (tras POST /:numero/enviar) -->
+      <div id="confirmacion" class="confirmacion" style="display: none">
+        <div class="expediente-pestana">Tu número de solicitud</div>
+        <div class="confirmacion-panel">
+          <p class="numero-registro" id="numeroRegistro"></p>
+          <p class="confirmacion-texto">
+            Recibimos tu solicitud. Guarda este número: lo usaremos en todos los correos sobre tu registro.
+          </p>
+        </div>
+      </div>
+
+      <div id="contenido" class="contenido">
+        <!-- Indicador de pasos: lo pinta pasos.js a partir de los fieldset del formulario -->
+        <ol id="pasos" class="pasos" aria-label="Pasos del formulario"></ol>
+
+        <form id="formulario" onsubmit="return false;" novalidate>
+          <!-- Errores y faltantes del envío (role="alert"): los pinta main.js -->
+          <div id="alertaEnvio" class="alerta" role="alert" tabindex="-1" style="display: none"></div>
+
+          <!-- 1. Tu solicitud -->
+          <fieldset class="seccion seccion--datos">
+            <legend><span class="seccion-numero" aria-hidden="true">1</span>Tu solicitud</legend>
+            <div class="seccion-cuerpo">
+              <div class="campo">
+                <span class="etiqueta" id="etiqueta-t_registro">Tipo de registro</span>
+                <div class="segmentado" role="group" aria-labelledby="etiqueta-t_registro" data-para="t_registro"></div>
+                <select
+                  id="t_registro"
+                  name="t_registro"
+                  class="segmentado-select"
+                  data-segmentado
+                  tabindex="-1"
+                  aria-hidden="true"
+                  onchange="tipoRegistroOnchange()"
+                >
+                  <option value="" disabled selected>Selecciona una opción</option>
+                </select>
+              </div>
+
+              <div class="campo">
+                <span class="etiqueta" id="etiqueta-t_empresa">Tipo de empresa</span>
+                <div class="segmentado" role="group" aria-labelledby="etiqueta-t_empresa" data-para="t_empresa"></div>
+                <select
+                  id="t_empresa"
+                  name="t_empresa"
+                  class="segmentado-select"
+                  data-segmentado
+                  tabindex="-1"
+                  aria-hidden="true"
+                  onchange="tipopersonaOnchange(this)"
+                >
+                  <option value="" disabled selected>Selecciona una opción</option>
+                </select>
+              </div>
+
+              <div class="campo campo--angosto">
+                <label class="etiqueta" for="pais">País</label>
+                <select id="pais" name="pais" class="control" aria-describedby="textoCaso">
+                  <option value="" disabled selected>Selecciona un país</option>
+                </select>
+                <p id="textoCaso" class="ayuda"></p>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- 2. Datos de la empresa -->
+          <fieldset class="seccion seccion--datos">
+            <legend><span class="seccion-numero" aria-hidden="true">2</span>Datos de la empresa</legend>
+            <div class="seccion-cuerpo seccion-cuerpo--grilla">
+              <div class="campo ancho-completo">
+                <label class="etiqueta" for="nombreUsuario">Razón social o nombre completo</label>
+                <input id="nombreUsuario" name="nombreUsuario" class="control" type="text" autocomplete="organization" />
+              </div>
+
+              <!-- Sólo proveedor nacional -->
+              <div id="datos" class="grupo" style="display: none">
+                <div class="campo">
+                  <label class="etiqueta" for="t_identificacion">Tipo de identificación</label>
+                  <select
+                    id="t_identificacion"
+                    name="t_identificacion"
+                    class="control"
+                    aria-describedby="ayudaIdentificacion"
+                    onchange="tipoindentificacionOnchange(this)"
+                  >
+                    <option value="" disabled selected>Selecciona una opción</option>
+                  </select>
+                </div>
+                <div class="campo-id">
+                  <div id="cedula" class="campo" style="display: none">
+                    <label class="etiqueta" for="cc">Número</label>
+                    <input
+                      id="cc"
+                      name="cc"
+                      class="control"
+                      type="text"
+                      inputmode="numeric"
+                      aria-describedby="ayudaIdentificacion"
+                    />
+                  </div>
+                  <div id="nit" class="campo-nit" style="display: none">
+                    <div class="campo campo-numero">
+                      <label class="etiqueta" for="numeroNIT">Número</label>
+                      <input
+                        id="numeroNIT"
+                        name="numeroNIT"
+                        class="control"
+                        type="text"
+                        inputmode="numeric"
+                        placeholder="900123456"
+                        aria-describedby="ayudaIdentificacion"
+                      />
+                    </div>
+                    <div class="campo campo-dv">
+                      <label class="etiqueta" for="codigoNIT">DV</label>
+                      <input
+                        id="codigoNIT"
+                        name="codigoNIT"
+                        class="control"
+                        type="text"
+                        inputmode="numeric"
+                        maxlength="1"
+                        aria-describedby="ayudaIdentificacion"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <p id="ayudaIdentificacion" class="ayuda ancho-completo"></p>
+                <div id="filaCiudadColombia" class="campo">
+                  <label class="etiqueta" for="ciudad">Municipio</label>
+                  <select id="ciudad" name="ciudad" class="control">
+                    <option value="" disabled selected>Selecciona un municipio</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Sólo proveedor del exterior -->
+              <div id="exterior" class="grupo" style="display: none">
+                <div class="campo ancho-completo">
+                  <label class="etiqueta" for="direccion">Dirección</label>
+                  <input id="direccion" name="direccion" class="control" type="text" autocomplete="street-address" />
+                </div>
+                <div class="campo">
+                  <label class="etiqueta" for="ciudadExterior">Ciudad</label>
+                  <input
+                    id="ciudadExterior"
+                    name="ciudadExterior"
+                    class="control"
+                    type="text"
+                    autocomplete="address-level2"
+                  />
+                </div>
+                <div class="campo">
+                  <label class="etiqueta" for="moneda">Moneda de pago</label>
+                  <select id="moneda" name="moneda" class="control">
+                    <option value="" disabled selected>Selecciona una moneda</option>
+                  </select>
+                </div>
+                <div class="campo">
+                  <label class="etiqueta" for="tipoactividad">Tipo de actividad</label>
+                  <select id="tipoactividad" name="tipoactividad" class="control">
+                    <option value="" disabled selected>Selecciona una actividad</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="campo">
+                <label class="etiqueta" for="nombreContacto1">Persona de contacto</label>
+                <input id="nombreContacto1" name="nombreContacto1" class="control" type="text" autocomplete="name" />
+              </div>
+              <div id="filaCargo" class="campo" style="display: none">
+                <label class="etiqueta" for="cargo">Cargo</label>
+                <input id="cargo" name="cargo" class="control" type="text" autocomplete="organization-title" />
+              </div>
+              <div class="campo">
+                <label class="etiqueta" for="correoContacto1">Correo</label>
+                <input
+                  id="correoContacto1"
+                  name="correoContacto1"
+                  class="control email-input"
+                  type="email"
+                  autocomplete="email"
+                />
+              </div>
+              <div class="campo">
+                <label class="etiqueta" for="telefonoContacto1">Teléfono</label>
+                <input id="telefonoContacto1" name="telefonoContacto1" class="control" type="tel" autocomplete="tel" />
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- 3. Contacto en PROGEN y pago -->
+          <fieldset class="seccion seccion--datos">
+            <legend><span class="seccion-numero" aria-hidden="true">3</span>Contacto en PROGEN y pago</legend>
+            <div class="seccion-cuerpo">
+              <div id="filaNombreContactoProgen" class="campo campo--angosto">
+                <label class="etiqueta" for="nombreContactoProgen">¿Con quién de PROGEN gestionas esta inscripción?</label>
+                <select id="nombreContactoProgen" name="nombreContactoProgen" class="control">
+                  <option value="" disabled selected>Selecciona una persona</option>
+                </select>
+              </div>
+
+              <!-- Los talleres no eligen contacto: PROGEN les asigna el de talleres -->
+              <p id="filaContactoTaller" class="nota-gris" style="display: none">
+                Los talleres quedan asignados al contacto de talleres de PROGEN. No tienes que elegir a nadie.
+              </p>
+
+              <!-- Condición de pago (sólo en inscripción; las opciones dependen del ámbito) -->
+              <div id="filaCondicionPagoNacional" class="campo" style="display: none">
+                <span class="etiqueta" id="etiqueta-condicionPagoNacional">Condición de pago</span>
+                <div
+                  class="segmentado"
+                  role="group"
+                  aria-labelledby="etiqueta-condicionPagoNacional"
+                  aria-describedby="ayudaCondicionNacional"
+                  data-para="condicionPagoNacional"
+                ></div>
+                <select
+                  id="condicionPagoNacional"
+                  name="condicionPagoNacional"
+                  class="segmentado-select"
+                  data-segmentado
+                  tabindex="-1"
+                  aria-hidden="true"
+                >
+                  <option value="" disabled selected>Selecciona una opción</option>
+                </select>
+                <p id="ayudaCondicionNacional" class="ayuda">Las opciones dependen de si eres nacional o del exterior.</p>
+              </div>
+              <div id="filaCondicionPago" class="campo" style="display: none">
+                <span class="etiqueta" id="etiqueta-condicionPago">Condición de pago</span>
+                <div
+                  class="segmentado"
+                  role="group"
+                  aria-labelledby="etiqueta-condicionPago"
+                  aria-describedby="ayudaCondicionExterior"
+                  data-para="condicionPago"
+                ></div>
+                <select
+                  id="condicionPago"
+                  name="condicionPago"
+                  class="segmentado-select"
+                  data-segmentado
+                  tabindex="-1"
+                  aria-hidden="true"
+                >
+                  <option value="" disabled selected>Selecciona una opción</option>
+                </select>
+                <p id="ayudaCondicionExterior" class="ayuda">Las opciones dependen de si eres nacional o del exterior.</p>
+              </div>
+              <p id="ayudaCondicionActualizacion" class="ayuda ayuda--sola" style="display: none">
+                En una actualización se mantiene tu condición de pago actual.
+              </p>
+            </div>
+          </fieldset>
+
+          <!-- 4. Documentos y envío: archivos.js muestra los del caso según documentosPorCaso -->
+          <fieldset class="seccion seccion--docs">
+            <legend><span class="seccion-numero" aria-hidden="true">4</span>Documentos y envío</legend>
+            <p id="textoDocumentos" class="ayuda docs-intro"></p>
+            <!-- Se muestra sólo si config.js trae las URL de los formatos -->
+            <div id="formatosPdf" class="formatos" style="display: none">
+              <span class="formatos-titulo">Formatos para diligenciar y adjuntar</span>
+              <a id="formatoPdfJuridica" href="#" style="display: none">Descargar formato persona jurídica (PDF)</a>
+              <a id="formatoPdfNatural" href="#" style="display: none">Descargar formato persona natural (PDF)</a>
+            </div>
+            <div class="docs-lista">
+              <div id="archivos">
+                <div id="Persona_Natural" style="display: none">
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-FormularioNatural">Formulario de registro de proveedores firmado</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-FormularioNatural" name="FormularioNatural" aria-labelledby="n-FormularioNatural" aria-describedby="f-FormularioNatural" />
+                      <p class="ayuda doc-formatos" id="f-FormularioNatural"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-copiacedula">Copia de la cédula de ciudadanía</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-copiacedula" name="copiacedula" aria-labelledby="n-copiacedula" aria-describedby="f-copiacedula" />
+                      <p class="ayuda doc-formatos" id="f-copiacedula"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-copiaRut">RUT</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-copiaRut" name="copiaRut" aria-labelledby="n-copiaRut" aria-describedby="f-copiaRut" />
+                      <p class="ayuda doc-formatos" id="f-copiaRut"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-certBancariaNatural">Certificación bancaria</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-certBancariaNatural" name="certBancariaNatural" aria-labelledby="n-certBancariaNatural" aria-describedby="f-certBancariaNatural" />
+                      <p class="ayuda doc-formatos" id="f-certBancariaNatural"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-certificaciones">Certificaciones BASC, ISO u otras</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-certificaciones" name="certificaciones" aria-labelledby="n-certificaciones" aria-describedby="f-certificaciones" />
+                      <p class="ayuda doc-formatos" id="f-certificaciones"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-acuerdoSeguridadNatural">Acuerdo de seguridad</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-acuerdoSeguridadNatural" name="acuerdoSeguridadNatural" aria-labelledby="n-acuerdoSeguridadNatural" aria-describedby="f-acuerdoSeguridadNatural" />
+                      <p class="ayuda doc-formatos" id="f-acuerdoSeguridadNatural"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                </div>
+
+                <div id="Persona_Juridica" style="display: none">
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-Formulariojuridico">Formulario de registro de proveedores firmado</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-Formulariojuridico" name="Formulariojuridico" aria-labelledby="n-Formulariojuridico" aria-describedby="f-Formulariojuridico" />
+                      <p class="ayuda doc-formatos" id="f-Formulariojuridico"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-certificadoExistencia">Cámara de comercio</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-certificadoExistencia" name="certificadoExistencia" aria-labelledby="n-certificadoExistencia" aria-describedby="f-certificadoExistencia" />
+                      <p class="ayuda doc-formatos" id="f-certificadoExistencia"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-representanteLegal">Cédula del representante legal</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-representanteLegal" name="representanteLegal" aria-labelledby="n-representanteLegal" aria-describedby="f-representanteLegal" />
+                      <p class="ayuda doc-formatos" id="f-representanteLegal"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-RUT">RUT</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-RUT" name="RUT" aria-labelledby="n-RUT" aria-describedby="f-RUT" />
+                      <p class="ayuda doc-formatos" id="f-RUT"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-certBancariaJuridica">Certificación bancaria</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-certBancariaJuridica" name="certBancariaJuridica" aria-labelledby="n-certBancariaJuridica" aria-describedby="f-certBancariaJuridica" />
+                      <p class="ayuda doc-formatos" id="f-certBancariaJuridica"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-certBASC">Certificaciones BASC, ISO u otras</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-certBASC" name="certBASC" aria-labelledby="n-certBASC" aria-describedby="f-certBASC" />
+                      <p class="ayuda doc-formatos" id="f-certBASC"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-acuerdoSeguridadJuridica">Acuerdo de seguridad</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-acuerdoSeguridadJuridica" name="acuerdoSeguridadJuridica" aria-labelledby="n-acuerdoSeguridadJuridica" aria-describedby="f-acuerdoSeguridadJuridica" />
+                      <p class="ayuda doc-formatos" id="f-acuerdoSeguridadJuridica"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                </div>
+
+                <div id="Taller_Servicio" style="display: none">
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-acuerdoTrabajo">Acuerdo de servicio</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-acuerdoTrabajo" name="acuerdoTrabajo" aria-labelledby="n-acuerdoTrabajo" aria-describedby="f-acuerdoTrabajo" />
+                      <p class="ayuda doc-formatos" id="f-acuerdoTrabajo"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-cedulaRutTaller">Cédula o RUT</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-cedulaRutTaller" name="cedulaRutTaller" aria-labelledby="n-cedulaRutTaller" aria-describedby="f-cedulaRutTaller" />
+                      <p class="ayuda doc-formatos" id="f-cedulaRutTaller"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-certBancariaTaller">Certificación bancaria</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-certBancariaTaller" name="certBancariaTaller" aria-labelledby="n-certBancariaTaller" aria-describedby="f-certBancariaTaller" />
+                      <p class="ayuda doc-formatos" id="f-certBancariaTaller"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                  <div class="doc">
+                    <div class="doc-info">
+                      <div class="doc-titulo"><span class="doc-nombre" id="n-acuerdoSeguridadTaller">Acuerdo de seguridad</span><span class="chip"></span></div>
+                    </div>
+                    <div class="doc-control">
+                      <input class="file" type="file" id="doc-acuerdoSeguridadTaller" name="acuerdoSeguridadTaller" aria-labelledby="n-acuerdoSeguridadTaller" aria-describedby="f-acuerdoSeguridadTaller" />
+                      <p class="ayuda doc-formatos" id="f-acuerdoSeguridadTaller"></p>
+                    </div>
+                    <div class="estado-archivo"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="archivosExterior" style="display: none">
+                <div class="doc">
+                  <div class="doc-info">
+                    <div class="doc-titulo"><span class="doc-nombre" id="n-RegistroFiscal">Registro fiscal</span><span class="chip"></span></div>
+                  </div>
+                  <div class="doc-control">
+                    <input class="file" type="file" id="doc-RegistroFiscal" name="RegistroFiscal" aria-labelledby="n-RegistroFiscal" aria-describedby="f-RegistroFiscal" />
+                    <p class="ayuda doc-formatos" id="f-RegistroFiscal"></p>
+                  </div>
+                  <div class="estado-archivo"></div>
+                </div>
+                <div class="doc">
+                  <div class="doc-info">
+                    <div class="doc-titulo"><span class="doc-nombre" id="n-certificadoBancarioExterior">Certificación bancaria</span><span class="chip"></span></div>
+                  </div>
+                  <div class="doc-control">
+                    <input class="file" type="file" id="doc-certificadoBancarioExterior" name="certificadoBancarioExterior" aria-labelledby="n-certificadoBancarioExterior" aria-describedby="f-certificadoBancarioExterior" />
+                    <p class="ayuda doc-formatos" id="f-certificadoBancarioExterior"></p>
+                  </div>
+                  <div class="estado-archivo"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Autorización y envío (mismo paso que los documentos) -->
+            <div class="bloque-envio">
+              <!-- Autorización de tratamiento de datos (texto de GET /formulario) -->
+              <div class="casilla">
+                <input id="aceptaTratamientoDatos" type="checkbox" />
+                <label id="textoAutorizacion" for="aceptaTratamientoDatos"></label>
+              </div>
+
+              <!-- Trampa para bots: una persona nunca la ve ni la llena -->
+              <div class="trampa" aria-hidden="true">
+                <label for="sitioWeb">Sitio web</label>
+                <input id="sitioWeb" name="sitioWeb" type="text" tabindex="-1" autocomplete="off" />
+              </div>
+
+              <div class="envio">
+                <button id="boton" type="button" class="btn-principal" onclick="submitForm()" disabled>
+                  Enviar solicitud
+                </button>
+                <p class="ayuda nota-formulario">Subimos tus documentos uno por uno. Si alguno falla, lo reintentas sin perder lo demás.</p>
+                <p class="ayuda nota-subida">La revisión automática no te bloquea: si algo falta, te lo decimos al enviar.</p>
+                <p id="estadoEnvio" class="estado-envio" role="status"></p>
+              </div>
+            </div>
+          </fieldset>
+
+        </form>
+
+      </div>
     </div>
-
-    <form id="formulario" onsubmit="return false;" novalidate>
-      <!-- Trampa para bots: una persona nunca la ve ni la llena -->
-      <div class="trampa" aria-hidden="true">
-        <label for="sitioWeb">Sitio web</label>
-        <input id="sitioWeb" name="sitioWeb" type="text" tabindex="-1" autocomplete="off" />
-      </div>
-
-      <!--Leyenda y cuadro datos Proveedor-->
-
-      <fieldset class="border p-2">
-        <legend class="w-auto" style="margin-left: 50px; font-size: large">
-          Datos Proveedor
-        </legend>
-
-        <!--Fila Tipo Registro -->
-        <div class="row g-3 align-items-center">
-          <label for="t_registro" class="col-sm-2 col-form-label offset-md-1"
-            >Tipo de registro</label
-          >
-          <div class="col-sm-4">
-            <select
-              id="t_registro"
-              name="t_registro"
-              class="form-control"
-              onchange="actualizarCondicionPago()"
-            >
-              <option value="" disabled selected>Selecciona una opción</option>
-            </select>
-          </div>
-        </div>
-
-        <!--Fila Tipo Empresa -->
-        <div class="row g-3 align-items-center">
-          <label for="t_empresa" class="col-sm-2 col-form-label offset-md-1"
-            >Tipo de Empresa</label
-          >
-          <div class="col-sm-4">
-            <select
-              id="t_empresa"
-              name="t_empresa"
-              class="form-control"
-              onchange="tipopersonaOnchange(this)"
-            >
-              <option value="" disabled selected>Selecciona una opción</option>
-            </select>
-          </div>
-        </div>
-
-        <!--Fila País -->
-        <div class="row g-3 align-items-center">
-          <label for="pais" class="col-sm-2 col-form-label offset-md-1"
-            >País</label
-          >
-          <div class="col-sm-4">
-            <select id="pais" name="pais" class="form-control">
-              <option value="" disabled selected>Selecciona un país</option>
-            </select>
-          </div>
-        </div>
-
-        <!--Fila Ciudad (solo visible cuando el país es Colombia) -->
-        <div id="filaCiudadColombia" class="row g-3 align-items-center" style="display: none">
-          <label for="ciudad" class="col-sm-2 col-form-label offset-md-1"
-            >Ciudad</label
-          >
-          <div class="col-sm-4">
-            <select id="ciudad" name="ciudad" class="form-control">
-              <option value="" disabled selected>Selecciona una ciudad</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Fila para tipo y numero de identificacion-->
-        <div id="datos" style="display: none">
-          <div class="row g-3 align-items-center">
-            <!--Tipo de indentificación-->
-            <label
-              for="t_identificacion"
-              class="col-sm-2 col-form-label offset-md-1"
-              >Tipo de identificación</label
-            >
-            <div class="col-sm-2">
-              <select
-                id="t_identificacion"
-                name="t_identificacion"
-                class="form-control"
-                onchange="tipoindentificacionOnchange(this)"
-              >
-                <option value="" disabled selected>Seleccionar</option>
-              </select>
-            </div>
-            <!--Cedula-->
-            <div id="cedula" class="form-row col-md-6" style="display: none">
-              <label for="cc" class="col-sm-1 col-form-label offset-md-1"
-                >Cédula:</label
-              >
-              <input
-                id="cc"
-                name="cc"
-                class="form-control col-sm-6 offset-sm-1"
-                type="text"
-                placeholder="Ingrese su número de Cedula"
-                requerid
-              />
-            </div>
-
-            <!-- NIT -->
-            <div id="nit" class="form-row col-md-6" style="display: none">
-              <label for="numeroNIT" class="col-sm-1 col-form-label offset-md-1"
-                >NIT:</label
-              >
-              <input
-                id="numeroNIT"
-                name="numeroNIT"
-                class="form-control col-sm-4"
-                type="text"
-                placeholder="Ingrese su NIT"
-                requerid
-              />
-              <label for="codigoNIT" class="col-form-label">DV</label>
-              <input
-                id="codigoNIT"
-                name="codigoNIT"
-                class="form-control col-sm-1"
-                type="text"
-                placeholder="Ingrese su digito de verificación"
-                requerid
-              />
-            </div>
-          </div>
-
-          <!-- Fila Nombre -->
-
-          <div class="row g-3 align-items-center">
-            <label
-              for="nombreUsuario"
-              class="col-sm-2 col-form-label offset-md-1"
-              style="margin-right: 12px"
-              >Razón Social o Nombre de Proveedor:</label
-            >
-            <input
-              id="nombreUsuario"
-              name="nombreUsuario"
-              class="form-control col-sm-4"
-              type="text"
-              placeholder="Ingrese su nombre proveedor"
-              requerid
-            />
-          </div>
-        </div>
-      </fieldset>
-
-      <!-- Seccion Tipo proveedor-->
-
-      <fieldset id="contacto" class="border p-2" style="display: none">
-        <legend class="w-auto" style="margin-left: 50px; font-size: large">
-          Datos de Contacto
-        </legend>
-
-        <div id="contacto_nivel_1_2" style="display: none">
-          <!-- Nombre de Contacto-->
-
-          <div class="row g-3 align-items-center">
-            <label
-              for="nombreContacto1"
-              class="col-sm-2 col-form-label offset-md-1"
-              style="margin-right: 12px"
-              >Nombre de Contacto:</label
-            >
-            <input
-              id="nombreContacto1"
-              name="nombreContacto1"
-              class="form-control col-sm-4"
-              type="text"
-              placeholder="Ingrese un nombre de contacto"
-              requerid
-            />
-          </div>
-
-          <!-- telefono de Contacto-->
-
-          <div class="row g-3 align-items-center">
-            <label
-              for="telefonoContacto1"
-              class="col-sm-2 col-form-label offset-md-1"
-              style="margin-right: 12px"
-              >Telefono:</label
-            >
-            <input
-              id="telefonoContacto1"
-              name="telefonoContacto1"
-              class="form-control col-sm-4"
-              type="text"
-              placeholder="Ingrese un telefono de contacto"
-              requerid
-            />
-          </div>
-
-          <!-- Email de Contacto-->
-
-          <div class="row g-3 align-items-center">
-            <label
-              for="correoContacto1"
-              class="col-sm-2 col-form-label offset-md-1"
-              style="margin-right: 12px"
-              >Email:</label
-            >
-            <input
-              id="correoContacto1"
-              name="correoContacto1"
-              class="form-control col-sm-4 email-input"
-              type="email"
-              placeholder="Ingrese un correo de contacto"
-              requerid
-            />
-          </div>
-          <!-- Condición de Pago (nacional, solo en Inscripción) -->
-          <div id="filaCondicionPagoNacional" class="row g-3 align-items-center" style="display: none">
-            <label
-              for="condicionPagoNacional"
-              class="col-sm-2 col-form-label offset-md-1"
-              >Condición de Pago:</label
-            >
-            <div class="col-sm-4">
-              <select
-                id="condicionPagoNacional"
-                name="condicionPagoNacional"
-                class="form-control"
-              >
-                <option value="" disabled selected>Selecciona una opción</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div id="exterior" style="display: none">
-          <!-- Razón Social o Nombre del Proveedor del Exterior -->
-          <div class="row g-3 align-items-center">
-            <label
-              for="nombreProveedorExterior"
-              class="col-sm-2 col-form-label offset-md-1"
-              style="margin-right: 12px"
-              >Razón Social o Nombre de Proveedor:</label
-            >
-            <input
-              id="nombreProveedorExterior"
-              name="nombreProveedorExterior"
-              class="form-control col-sm-4"
-              type="text"
-              placeholder="Ingrese nombre o razón social"
-              requerid
-            />
-          </div>
-
-          <!-- Ciudad (texto libre; el país se toma de la sección Datos Proveedor) -->
-          <div class="row g-3 align-items-center">
-            <label
-              for="ciudadExterior"
-              class="col-sm-2 col-form-label offset-md-1"
-              style="margin-right: 12px"
-              >Ciudad:</label
-            >
-            <input
-              id="ciudadExterior"
-              name="ciudadExterior"
-              class="form-control col-sm-4"
-              type="text"
-              placeholder="Ingrese su ciudad"
-              requerid
-            />
-          </div>
-
-          <!-- Dirección -->
-          <div class="row g-3 align-items-center">
-            <label
-              for="direccion"
-              class="col-sm-2 col-form-label offset-md-1"
-              style="margin-right: 12px"
-              >Dirección:</label
-            >
-            <input
-              id="direccion"
-              name="direccion"
-              class="form-control col-sm-4"
-              type="text"
-              placeholder="Ingrese su dirección completa"
-              requerid
-            />
-          </div>
-
-          <!-- Nombre de Contacto-->
-
-          <div class="row g-3 align-items-center">
-            <label
-              for="nombreContacto"
-              class="col-sm-2 col-form-label offset-md-1"
-              style="margin-right: 12px"
-              >Nombre de Contacto:</label
-            >
-            <input
-              id="nombreContacto"
-              name="nombreContacto"
-              class="form-control col-sm-4"
-              type="text"
-              placeholder="Ingrese un nombre de contacto"
-              requerid
-            />
-          </div>
-
-          <!-- telefono de Contacto-->
-
-          <div class="row g-3 align-items-center">
-            <label
-              for="telefonoContacto"
-              class="col-sm-2 col-form-label offset-md-1"
-              style="margin-right: 12px"
-              >Telefono:</label
-            >
-            <input
-              id="telefonoContacto"
-              name="telefonoContacto"
-              class="form-control col-sm-4"
-              type="text"
-              placeholder="Ingrese un telefono de contacto"
-              requerid
-            />
-          </div>
-
-          <!-- Email de Contacto-->
-
-          <div class="row g-3 align-items-center">
-            <label
-              for="correoContacto"
-              class="col-sm-2 col-form-label offset-md-1"
-              style="margin-right: 12px"
-              >Email:</label
-            >
-            <input
-              id="correoContacto"
-              name="correoContacto"
-              class="form-control col-sm-4 email-input"
-              type="email"
-              placeholder="Ingrese un correo de contacto"
-              requerid
-            />
-          </div>
-
-          <!-- Cargo -->
-          <div class="row g-3 align-items-center">
-            <label
-              for="cargo"
-              class="col-sm-2 col-form-label offset-md-1"
-              style="margin-right: 12px"
-              >Cargo:</label
-            >
-            <input
-              id="cargo"
-              name="cargo"
-              class="form-control col-sm-4"
-              type="text"
-              placeholder="Ingrese su cargo"
-              requerid
-            />
-          </div>
-
-          <!-- Moneda -->
-
-          <div class="row g-3 align-items-center">
-            <label for="moneda" class="col-sm-2 col-form-label offset-md-1"
-              >Moneda:</label
-            >
-            <div class="col-sm-4">
-              <select id="moneda" name="moneda" class="form-control">
-                <option value="" disabled selected>Selecciona una opción</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Condición de Pago (exterior, solo en Inscripción) -->
-
-          <div id="filaCondicionPago" class="row g-3 align-items-center" style="display: none">
-            <label
-              for="condicionPago"
-              class="col-sm-2 col-form-label offset-md-1"
-              >Condición de Pago:</label
-            >
-            <div class="col-sm-4">
-              <select
-                id="condicionPago"
-                name="condicionPago"
-                class="form-control"
-              >
-                <option value="" disabled selected>Selecciona una opción</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Fila Tipo de actividad economica -->
-          <div class="row g-3 align-items-center">
-            <label
-              for="tipoactividad"
-              class="col-sm-2 col-form-label offset-md-1"
-              >Tipo de Actividad Económica:</label
-            >
-            <div class="col-sm-4">
-              <select
-                id="tipoactividad"
-                name="tipoactividad"
-                class="form-control"
-              >
-                <option value="" disabled selected>Selecciona una opción</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </fieldset>
-      <!--Seccion Cargue de Documentos-->
-
-      <fieldset id="archivos" class="border p-2" style="display: none">
-        <legend class="w-auto" style="margin-left: 50px; font-size: large">
-          Cargue de Archivos
-        </legend>
-
-        <div
-          id="Persona_Natural"
-          class="container"
-          style="display: none"
-        >
-          <!--Subir formato de registro debidamente firmado-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="FormularioNatural"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Formulario de registro de Proveedores debidamente
-                  firmado</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!--Subir archivo de cedula de Ciudadania-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="copiacedula"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Copia de la Cédula de Ciudadanía</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!--Subir RUT-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="copiaRut"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Copia de RUT actualizado en sus responsabilidades tributarias
-                  impreso durante el último año.</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!-- subirCertificación Bancaria no mayor a 90 días.-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="certBancariaNatural"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Certificación Bancaria no mayor a 90 días.</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!-- Copia de certificaciones que posea BASC, ISO, etc.-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="certificaciones"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Copia de certificaciones que posea BASC, ISO, etc.</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!-- Acuerdo de seguridad -->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="acuerdoSeguridadNatural"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Acuerdo de seguridad</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-        </div>
-
-        <div
-          id="Persona_Juridica"
-          class="container"
-          style="display: none"
-        >
-          <!--Subir formato de registro debidamente firmado-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="Formulariojuridico"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Formulario de registro de Proveedores debidamente
-                  firmado</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!--Subir archivo de Certificado Existencia y Representación Legal no mayor a 30 días.-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="certificadoExistencia"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Certificado Existencia y Representación Legal no mayor a 30
-                  días.</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!--Subir cédula del Representante legal.-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="representanteLegal"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Copia de cédula del Representante legal.</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!-- subir Copia de RUT no mayor a 30 días.-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="RUT"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Copia de RUT actualizado en sus responsabilidades tributarias
-                  impreso durante el último año.</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!-- subir Copia de RUT no mayor a 30 días.-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="certBancariaJuridica"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Certificación Bancaria no mayor a 90 días.</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!-- Copia de certificaciones que posea BASC, ISO, etc.-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="certBASC"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Copia de certificaciones que posea BASC, ISO, etc.</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!-- Acuerdo de seguridad -->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="acuerdoSeguridadJuridica"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Acuerdo de seguridad</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-        </div>
-
-        <div
-          id="Taller_Servicio"
-          class="container"
-          style="display: none"
-        >
-          <!--Acuerdo de trabajo-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="acuerdoTrabajo"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Acuerdo de servicio</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!--Cédula o RUT-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="cedulaRutTaller"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Cédula o RUT</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!--Certificación Bancaria-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="certBancariaTaller"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Certificación Bancaria no mayor a 90 días.</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!--Acuerdo de seguridad-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="acuerdoSeguridadTaller"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Acuerdo de seguridad</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-        </div>
-      </fieldset>
-
-      <fieldset id="archivosExterior" class="border p-2" style="display: none">
-        <legend class="w-auto" style="margin-left: 50px; font-size: large">
-          Cargue de Archivos
-        </legend>
-
-        <div class="container">
-          <!--Subir formato de registro debidamente firmado-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="RegistroFiscal"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Registro Fiscal</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-
-          <!--Subir archivo de Certificado Existencia y Representación Legal no mayor a 30 días.-->
-          <div class="row g-3">
-            <div class="col-md-8">
-              <div class="custom-file">
-                <input
-                  type="file"
-                  name="certificadoBancarioExterior"
-                  class="custom-file-input"
-                  id="customFile"
-                />
-                <label class="custom-file-label" for="customFile"
-                  >Certificado Bancaria</label
-                >
-              </div>
-            </div>
-            <div class="col-md-4 estado-archivo"></div>
-          </div>
-        </div>
-      </fieldset>
-
-      <fieldset class="border p-2">
-        <legend class="w-auto" style="margin-left: 50px; font-size: large">
-          Contacto Progen
-        </legend>
-        <div id="filaNombreContactoProgen" class="row g-3 align-items-center">
-          <label
-            for="nombreContactoProgen"
-            class="col-sm-2 col-form-label offset-md-1"
-            style="margin-right: 12px"
-            >Nombre Contacto:</label
-          >
-          <select
-            id="nombreContactoProgen"
-            name="nombreContactoProgen"
-            class="form-control col-sm-4"
-            requerid
-          >
-            <option value="" disabled selected>Selecciona un nombre</option>
-          </select>
-        </div>
-
-        <!-- Los talleres no eligen contacto: PROGEN les asigna el de talleres -->
-        <div id="filaContactoTaller" class="row g-3 align-items-center" style="display: none">
-          <div class="col-md-8 offset-md-1 col-form-label">
-            Tu contacto en PROGEN será el responsable de talleres aliados.
-          </div>
-        </div>
-
-        <!-- Autorización de tratamiento de datos (texto de GET /formulario) -->
-        <div class="row g-3 align-items-center">
-          <div class="col-md-10 offset-md-1">
-            <div class="form-check">
-              <input id="aceptaTratamientoDatos" type="checkbox" class="form-check-input" />
-              <label id="textoAutorizacion" for="aceptaTratamientoDatos" class="form-check-label"></label>
-            </div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="col-md-8 offset-md-1">
-            <input
-              style="margin-top: 3px; font-size: smaller"
-              id="boton"
-              type="button"
-              class="btn btn-lg btn-success"
-              value="Enviar Registro"
-              onclick="submitForm()"
-              disabled
-            />
-          </div>
-        </div>
-      </fieldset>
-
-      <!--Modal para notificaciones-->
-
-      <div
-        class="modal fade"
-        id="exampleModal"
-        tabindex="-1"
-        role="dialog"
-        aria-labelledby="exampleModalLabel"
-        aria-hidden="true"
-      >
-        <div class="modal-dialog">
-          <div class="modal-content">
-            <div class="modal-header" id="headermensaje">
-              <h5 class="modal-title" id="titulomensaje">Realizado</h5>
-              <button
-                type="button"
-                class="close"
-                data-dismiss="modal"
-                aria-label="Close"
-              >
-                <span aria-hidden="true">&times;</span>
-              </button>
-            </div>
-            <div id="mensaje" class="modal-body"></div>
-            <div class="modal-footer">
-              <button
-                id="botonRecargar"
-                type="button"
-                class="btn btn-outline-primary"
-                onclick="location.reload()"
-                style="display: none"
-              >
-                Recargar
-              </button>
-              <button
-                type="button"
-                class="btn btn-success"
-                data-dismiss="modal"
-              >
-                OK
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </form>
-
-    <!-- Aviso flotante para seguir bajando (el formulario se muestra en un iframe) -->
-    <button
-      id="indicadorScroll"
-      type="button"
-      onclick="bajarUnPoco()"
-      title="Hay más contenido abajo"
-    >
-      <span>Sigue bajando</span><span class="flecha">&#9660;</span>
-    </button>
 
     <script
       src="https://code.jquery.com/jquery-3.5.1.min.js"
       integrity="sha256-9/aliU8dGd2tb6OSsuzixeV4y/faTqgFtohetphbbj0="
-      crossorigin="anonymous"
-    ></script>
-    <script
-      src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js"
-      integrity="sha384-Q6E9RHvbIyZFJoft+2mJbHaEWldlvI9IOYy5n3zV9zzTtmI3UksdQRVvoxMfooAo"
-      crossorigin="anonymous"
-    ></script>
-    <script
-      src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"
-      integrity="sha384-OgVRvuATP1z7JjHLkuOU7Xw704+h835Lr+6QL9UvYjZE3Ipu6Tp75j7Bh/kR0JKI"
       crossorigin="anonymous"
     ></script>
     <!-- Select2 (desplegables con buscador) -->
@@ -975,6 +560,7 @@
     <script src="./js/archivos.js"></script>
     <script src="./js/main.js"></script>
     <script src="./js/validaciones.js"></script>
+    <script src="./js/pasos.js"></script>
     <script src="./js/init.js"></script>
   </body>
 </html>

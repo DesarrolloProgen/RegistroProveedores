@@ -28,3 +28,10 @@ const ZONA_PROVEEDORES_API_URL = API_BASE_URL + "/externo/zona-proveedores";
   permitir PUT desde el origen de este sitio.
 */
 const SUBIDA_POR_BACKEND = true;
+
+/*
+  Enlaces de descarga de los formatos en PDF que se muestran en la introducción.
+  Vacío = el enlace no se muestra.
+*/
+const FORMATO_PDF_JURIDICA = "";
+const FORMATO_PDF_NATURAL = "";

@@ -90,6 +90,8 @@ function llenarSelect(select, opciones) {
   });
   select.value = anterior;
   if (select.selectedIndex < 0) select.selectedIndex = 0;
+  /* Los selects de pocas opciones se muestran como selector segmentado */
+  if (select.hasAttribute("data-segmentado")) pintarSegmentado(select);
 }
 
 async function cargarCatalogo() {
@@ -139,26 +141,60 @@ async function renovarToken() {
 }
 
 /* -------------------------------------  Mensajes  ------------------------------------- */
+/*
+  En la página, sin ventanas: el progreso va en #estadoEnvio (role="status"), junto al
+  botón, y los errores en #alertaEnvio (role="alert"), arriba del formulario. Siempre con
+  el `message` del backend.
+*/
 
-function mostrarMensaje(tipo, titulo, texto, lista, opciones) {
-  const colores = { error: "#ff3c37", exito: "#6EF05F", cargando: "#4040ff" };
-  document.getElementById("headermensaje").style.background = colores[tipo];
-  document.getElementById("titulomensaje").textContent = titulo;
-  document.getElementById("botonRecargar").style.display = opciones && opciones.recargar ? "" : "none";
-  const cuerpo = document.getElementById("mensaje");
-  cuerpo.innerHTML = "";
-  if (tipo === "cargando") {
-    const spinner = document.createElement("span");
-    spinner.className = "spinner";
-    cuerpo.appendChild(spinner);
+const ICONO_ALERTA = {
+  aviso:
+    '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9A5B00" stroke-width="2" stroke-linecap="round"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18h.01"></path></svg>',
+  error:
+    '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B42318" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"></circle><path d="M9 9l6 6M15 9l-6 6"></path></svg>',
+};
+
+function sinMovimiento() {
+  return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** Línea de progreso junto al botón. Vacía = se muestra la nota de ayuda. */
+function pintarEstadoEnvio(texto) {
+  const estado = document.getElementById("estadoEnvio");
+  estado.innerHTML = "";
+  estado.closest(".envio").classList.toggle("trabajando", !!texto);
+  if (!texto) return;
+  const spinner = document.createElement("span");
+  spinner.className = "spinner spinner-sm";
+  spinner.setAttribute("aria-hidden", "true");
+  estado.appendChild(spinner);
+  estado.appendChild(document.createTextNode(texto));
+}
+
+/**
+ * Alerta arriba del formulario. `variante`: "aviso" (ámbar, faltantes) o "error" (rojo).
+ * `opciones.frase`: una línea que dice qué hacer. `opciones.recargar`: botón para recargar.
+ */
+function mostrarAlerta(variante, titulo, lista, opciones) {
+  opciones = opciones || {};
+  const alerta = document.getElementById("alertaEnvio");
+  alerta.className = "alerta alerta--" + variante;
+  alerta.innerHTML = ICONO_ALERTA[variante];
+  const cuerpo = document.createElement("div");
+  cuerpo.className = "alerta-cuerpo";
+  const p = document.createElement("p");
+  p.className = "alerta-titulo";
+  p.textContent = titulo;
+  cuerpo.appendChild(p);
+  if (opciones.frase) {
+    const frase = document.createElement("p");
+    frase.className = "alerta-texto";
+    frase.textContent = opciones.frase;
+    cuerpo.appendChild(frase);
   }
-  const parrafo = document.createElement("span");
-  parrafo.style.paddingLeft = tipo === "cargando" ? "10px" : "";
-  parrafo.textContent = texto;
-  cuerpo.appendChild(parrafo);
   if (lista && lista.length) {
     const ul = document.createElement("ul");
-    ul.className = "mt-2 mb-0";
+    ul.className = "alerta-lista";
     lista.forEach(function (item) {
       const li = document.createElement("li");
       li.textContent = item;
@@ -166,38 +202,105 @@ function mostrarMensaje(tipo, titulo, texto, lista, opciones) {
     });
     cuerpo.appendChild(ul);
   }
-  $("#exampleModal").modal("show");
+  if (opciones.recargar) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "btn-secundario";
+    boton.textContent = "Recargar formulario";
+    boton.addEventListener("click", function () {
+      location.reload();
+    });
+    cuerpo.appendChild(boton);
+  }
+  alerta.appendChild(cuerpo);
+  alerta.style.display = "";
+  irAPasoConError();
+  alerta.scrollIntoView({ block: "start", behavior: sinMovimiento() ? "auto" : "smooth" });
+}
+
+function ocultarAlerta() {
+  const alerta = document.getElementById("alertaEnvio");
+  alerta.style.display = "none";
+  alerta.innerHTML = "";
+}
+
+/** `tipo`: "cargando" (línea de progreso), "aviso" o "error" (alerta). `titulo` ya no se usa. */
+function mostrarMensaje(tipo, titulo, texto, lista, opciones) {
+  if (tipo === "cargando") {
+    pintarEstadoEnvio(texto);
+    return;
+  }
+  pintarEstadoEnvio("");
+  mostrarAlerta(tipo === "aviso" ? "aviso" : "error", texto, lista, opciones);
 }
 
 function mostrarError(texto, lista, opciones) {
-  mostrarMensaje("error", "ERROR", texto, lista, opciones);
+  mostrarMensaje("error", "", texto, lista, opciones);
 }
 
-/** Cierra el modal; si aún se está abriendo (Bootstrap ignora el hide), lo cierra al terminar. */
+/** "a, b y c" */
+function enumerar(nombres) {
+  if (nombres.length <= 1) return nombres.join("");
+  return nombres.slice(0, -1).join(", ") + " y " + nombres[nombres.length - 1];
+}
+
+/** Alerta ámbar con los documentos obligatorios que faltan (revisión del navegador o 409 de /enviar). */
+function mostrarFaltantes(titulo, categorias) {
+  mostrarMensaje("aviso", "", titulo, null, {
+    frase:
+      enumerar(categorias.map(etiquetaDocumento)) +
+      (categorias.length === 1 ? ". Complétalo" : ". Complétalos") +
+      " abajo y pulsa Enviar solicitud otra vez.",
+  });
+}
+
 function cerrarMensaje() {
-  const modal = $("#exampleModal");
-  const cerrar = function () {
-    modal.modal("hide");
-  };
-  modal.one("shown.bs.modal", cerrar);
-  modal.one("hidden.bs.modal", function () {
-    modal.off("shown.bs.modal", cerrar);
-  });
-  cerrar();
+  pintarEstadoEnvio("");
 }
 
-/** Se resuelve cuando el usuario cierra el modal (OK, la X, Esc o clic fuera). */
-function esperarCierreMensaje() {
-  return new Promise(function (resolver) {
-    $("#exampleModal").one("hidden.bs.modal", function () {
-      resolver();
-    });
-  });
+/* ---------------------------------  Modo subida  ------------------------------------- */
+/* Tras crear el borrador, la página muestra sólo los documentos y su estado (diseño 2).
+   «Corregir mis datos» vuelve al formulario completo sin perder lo que ya se subió.      */
+
+function enModoSubida() {
+  return document.getElementById("contenido").classList.contains("subiendo");
+}
+
+function pintarCabeceraSubida(subiendo) {
+  document.getElementById("solicitudCreada").textContent = envio ? "Solicitud " + envio.numero + " creada" : "";
+  document.getElementById("tituloSubida").textContent = subiendo
+    ? "Estamos subiendo tus documentos"
+    : "Falta un paso para enviar tu solicitud";
+  document.getElementById("textoSubida").textContent = subiendo
+    ? "No cierres esta página. Los que tienen revisión automática tardan unos segundos cada uno."
+    : "Revisa los documentos marcados y pulsa Enviar solicitud otra vez. Lo que ya subiste queda guardado.";
+}
+
+function entrarModoSubida() {
+  pintarCabeceraSubida(true);
+  if (enModoSubida()) return;
+  document.getElementById("contenido").classList.add("subiendo");
+  document.getElementById("cabeceraSubida").style.display = "";
+  actualizarDocumentos();
+  window.scrollTo(0, 0);
+  document.getElementById("tituloSubida").focus({ preventScroll: true });
+}
+
+function salirModoSubida() {
+  if (enviando) return;
+  document.getElementById("contenido").classList.remove("subiendo");
+  document.getElementById("cabeceraSubida").style.display = "none";
+  /* Vuelve al paso con el campo que marcó el backend, o al primero */
+  const conError = pasoConError();
+  ocultarAlerta();
+  actualizarDocumentos();
+  irAPaso(conError >= 0 ? conError : 0);
 }
 
 function mostrarConfirmacion(numero) {
   cerrarMensaje();
-  document.getElementById("formulario").style.display = "none";
+  document.getElementById("cabeceraSubida").style.display = "none";
+  document.getElementById("contenido").style.display = "none";
   document.getElementById("numeroRegistro").textContent = numero;
   document.getElementById("confirmacion").style.display = "";
   window.scrollTo(0, 0);
@@ -278,9 +381,8 @@ async function confirmarConEspera(input, adjuntoId, avisar) {
     } catch (error) {
       if (error.status !== 429 || intento >= LIMITE_REINTENTOS) throw error;
       for (let s = Math.ceil((error.reintentarEnMs || LIMITE_ESPERA_MS) / 1000); s > 0; s--) {
-        const texto = "Muchas verificaciones seguidas; reintento en " + s + " s…";
-        pintarEstado(input, "esperando", texto);
-        avisar("Esperando para verificar", "(" + texto + ")");
+        pintarEstado(input, "esperando", String(s));
+        avisar("Esperando para verificar");
         await pausa(1000);
       }
     }
@@ -357,25 +459,28 @@ function bloquearEnvio(bloquear) {
 
 async function submitForm() {
   if (enviando || !catalogo) return;
+  ocultarAlerta();
   if (!validaciones()) return;
   bloquearEnvio(true);
   let documentoActual = null;
+  let enviado = null;
   try {
-    mostrarMensaje("cargando", "Cargando", "Creando la solicitud...");
+    mostrarMensaje("cargando", "", "Creando la solicitud…");
     await crearBorrador();
+    entrarModoSubida();
+    pintarExpediente();
 
     const pendientes = inputsDelCaso().filter(function (input) {
       const estado = estadoArchivos[input.name];
       return input.files[0] && !(estado.subido && estado.subido.archivo === input.files[0]);
     });
-    // Un rechazo de la IA no detiene los demás archivos; al final se pide otro para cada uno.
+    // Un rechazo de la IA no detiene los demás archivos: queda marcado en su fila y se sigue.
     const rechazados = [];
     for (let i = 0; i < pendientes.length; i++) {
       documentoActual = pendientes[i];
       const etiqueta = documentoDe(documentoActual).label;
-      const avisar = function (fase, detalle) {
-        const texto = fase + " " + (i + 1) + " de " + pendientes.length + ": " + etiqueta + "…";
-        mostrarMensaje("cargando", "Cargando", detalle ? texto + " " + detalle : texto);
+      const avisar = function (fase) {
+        mostrarMensaje("cargando", "", fase + " " + (i + 1) + " de " + pendientes.length + ": " + etiqueta + "…");
       };
       try {
         await subirDocumento(documentoActual, avisar);
@@ -384,31 +489,29 @@ async function submitForm() {
         if (!error.rechazoIa) throw error;
         rechazarArchivo(documentoActual, error.message);
         rechazados.push(etiqueta + ": " + error.message);
-        // Si quedan más documentos, se avisa del rechazo y se espera a que cierren el mensaje antes de seguir.
-        if (i < pendientes.length - 1) {
-          mostrarError("«" + etiqueta + "» no pasó la verificación: " + error.message, [
-            "Al cerrar este mensaje continuamos con el siguiente documento.",
-          ]);
-          await esperarCierreMensaje();
-        }
       }
     }
     documentoActual = null;
     if (rechazados.length) {
       mostrarError(
-        "Algunos documentos no pasaron la verificación. Elige otro archivo para cada uno y vuelve a enviar.",
+        rechazados.length === 1
+          ? "Un documento no pasó la revisión automática"
+          : rechazados.length + " documentos no pasaron la revisión automática",
         rechazados,
+        { frase: "Elige otro archivo para cada uno y pulsa Enviar solicitud otra vez." },
       );
       return;
     }
 
-    mostrarMensaje("cargando", "Cargando", "Enviando la solicitud...");
-    const enviado = await llamarApi("/" + envio.numero + "/enviar", { method: "POST", registro: true });
+    mostrarMensaje("cargando", "", "Enviando la solicitud…");
+    enviado = await llamarApi("/" + envio.numero + "/enviar", { method: "POST", registro: true });
     mostrarConfirmacion(enviado.numero);
   } catch (error) {
     manejarErrorEnvio(error, documentoActual);
   } finally {
     bloquearEnvio(false);
+    cerrarMensaje();
+    if (!enviado && enModoSubida()) pintarCabeceraSubida(false);
   }
 }
 
@@ -416,17 +519,26 @@ async function submitForm() {
 async function reintentarArchivo(input) {
   if (enviando) return;
   if (!envio || !input.files[0]) return submitForm();
+  ocultarAlerta();
   bloquearEnvio(true);
+  if (enModoSubida()) pintarCabeceraSubida(true);
+  const etiqueta = documentoDe(input).label;
   try {
-    await subirDocumento(input);
+    await subirDocumento(input, function (fase) {
+      mostrarMensaje("cargando", "", fase + ": " + etiqueta + "…");
+    });
     pintarEstado(input, "listo");
   } catch (error) {
     if (error.rechazoIa) {
       rechazarArchivo(input, error.message);
-      mostrarError(error.message, ["Elige otro archivo para ese documento y vuelve a enviar."]);
+      mostrarError("«" + etiqueta + "» no pasó la revisión automática", [error.message], {
+        frase: "Elige otro archivo para ese documento y pulsa Enviar solicitud otra vez.",
+      });
     } else manejarErrorEnvio(error, input);
   } finally {
     bloquearEnvio(false);
+    cerrarMensaje();
+    if (enModoSubida()) pintarCabeceraSubida(false);
   }
 }
 
@@ -441,10 +553,9 @@ function manejarErrorEnvio(error, documentoActual) {
   if (documentoActual) {
     pintarEstado(documentoActual, "error", error.message);
     if (error.status !== 404) {
-      mostrarError(
-        "No se pudo subir «" + documentoDe(documentoActual).label + "»: " + error.message,
-        ["Usa «Reintentar» en ese documento o vuelve a pulsar «Enviar Registro»."],
-      );
+      mostrarError("No se pudo subir «" + documentoDe(documentoActual).label + "»", null, {
+        frase: error.message + " Tu solicitud sigue guardada: usa Reintentar en ese documento.",
+      });
       return;
     }
   }
@@ -458,7 +569,7 @@ function manejarErrorEnvio(error, documentoActual) {
   // Documentos faltantes: se marcan para subirlos y volver a enviar.
   if (error.status === 409 && detalles && Array.isArray(detalles.faltantes)) {
     marcarFaltantes(detalles.faltantes);
-    mostrarError(error.message, detalles.faltantes.map(etiquetaDocumento));
+    mostrarFaltantes(error.message, detalles.faltantes);
     return;
   }
 
@@ -471,7 +582,9 @@ function manejarErrorEnvio(error, documentoActual) {
       if (d.field) marcarCampo(d.field, d.message || error.message);
       if (d.message && d.message !== error.message && !mensajes.includes(d.message)) mensajes.push(d.message);
     });
-    mostrarError(error.message, mensajes);
+    mostrarError(error.message, mensajes, {
+      frase: enModoSubida() ? "Pulsa «Corregir mis datos» para revisar los campos marcados." : "",
+    });
     return;
   }
 
