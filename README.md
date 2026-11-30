@@ -69,14 +69,20 @@ si se envía antes, el formulario espera.
 
 ## Archivos
 
-- `index.html`: el formulario.
-- `js/config.js`: URL del backend y modo de subida.
-- `js/main.js`: carga del catálogo, envío según el contrato y manejo de errores.
-- `js/archivos.js`: documentos por caso, límites de archivos y estado de cada subida.
-- `js/onchange.js`: qué se muestra según lo elegido (país, tipo de empresa, tipo de registro).
+- `index.html`: el formulario (4 secciones numeradas, la última con documentos, autorización y envío, y el panel «Tu expediente»).
+- `css/progen.css`: el sistema visual (colores, tipografía Atkinson Hyperlegible Next, campos, selector
+  segmentado, filas de documento, panel). Se carga después de Bootstrap y Select2 y los sobrescribe.
+- `js/config.js`: URL del backend, modo de subida y enlaces a los formatos en PDF (vacíos = no se muestran).
+- `js/main.js`: carga del catálogo, envío según el contrato y manejo de errores. Al crear el borrador la página
+  pasa a «modo subida»: sólo se ven los documentos con su estado, el botón y el panel; «Corregir mis datos»
+  vuelve al formulario. Los mensajes van en la página (`#alertaEnvio`, `#estadoEnvio`), sin ventanas emergentes.
+- `js/archivos.js`: documentos por caso, límites de archivos, estado de cada subida y el panel «Tu expediente».
+- `js/onchange.js`: qué se muestra según lo elegido (país, tipo de empresa, tipo de registro) y el selector
+  segmentado. Tipo de registro, tipo de empresa y condición de pago se ven como botones, pero alimentan un
+  `<select>` oculto con el mismo `id`, que es el que lee el resto del JS.
 - `js/validaciones.js`: validaciones del navegador (DV de la DIAN incluido) y marcas junto a los campos.
 - `js/datos.js`: países y municipios de Colombia.
-- `js/init.js`: desplegables con buscador, mayúsculas y aviso de "seguir bajando".
+- `js/init.js`: desplegables con buscador, mayúsculas, solo números en NIT, DV y cédula, y enlaces a los formatos.
 
 ## Pasar a producción
 

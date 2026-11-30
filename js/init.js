@@ -33,7 +33,7 @@ $(document).ready(function () {
   });
 
   $ciudad.select2({
-    placeholder: "Selecciona una ciudad",
+    placeholder: "Selecciona un municipio",
     width: "100%",
     language: {
       noResults: function () {
@@ -64,10 +64,16 @@ $(document).ready(function () {
       });
     });
 
-  /* ---------------------- Guardar texto original de las etiquetas de archivo */
-  /* Se usa luego para restaurar el label al reiniciar el formulario           */
-  document.querySelectorAll(".custom-file-label").forEach(function (label) {
-    label.setAttribute("data-default", label.innerHTML);
+  /* ---------------------- Enlaces a los formatos en PDF (config.js) ---------- */
+  [
+    ["formatoPdfJuridica", FORMATO_PDF_JURIDICA],
+    ["formatoPdfNatural", FORMATO_PDF_NATURAL],
+  ].forEach(function (par) {
+    if (!par[1]) return;
+    const enlace = document.getElementById(par[0]);
+    enlace.href = par[1];
+    enlace.style.display = "";
+    document.getElementById("formatosPdf").style.display = "";
   });
 
   /* ---------------------- Solo números en NIT, DV y cédula ------------------ */
@@ -85,39 +91,4 @@ $(document).ready(function () {
       }
     });
   });
-});
-
-/* ------------------------------------------------------------------------------------- */
-/*            AVISO DE "SEGUIR BAJANDO" (el formulario se muestra en un iframe)           */
-/* ------------------------------------------------------------------------------------- */
-/* Al mostrarse secciones nuevas el contenido crece y el botón de enviar puede quedar     */
-/* fuera de la parte visible del iframe. El indicador aparece mientras quede contenido    */
-/* por debajo y al pulsarlo se baja un poco.                                              */
-
-function bajarUnPoco() {
-  const alto = window.innerHeight || document.documentElement.clientHeight;
-  window.scrollBy({ top: Math.round(alto * 0.8), behavior: "smooth" });
-}
-
-$(document).ready(function () {
-  const indicador = document.getElementById("indicadorScroll");
-  if (!indicador) return;
-
-  function actualizarIndicadorScroll() {
-    const doc = document.documentElement;
-    const faltaPorBajar = doc.scrollHeight - window.pageYOffset - window.innerHeight;
-    indicador.classList.toggle("visible", faltaPorBajar > 40);
-  }
-
-  window.addEventListener("scroll", actualizarIndicadorScroll, { passive: true });
-  window.addEventListener("resize", actualizarIndicadorScroll);
-
-  /* El contenido cambia al mostrarse u ocultarse secciones del formulario */
-  if (window.ResizeObserver) {
-    new ResizeObserver(actualizarIndicadorScroll).observe(document.body);
-  } else {
-    setInterval(actualizarIndicadorScroll, 800);
-  }
-
-  actualizarIndicadorScroll();
 });

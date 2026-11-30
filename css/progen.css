@@ -1,0 +1,1020 @@
+/* ===================================================================================== */
+/*  PROGEN · Zona Proveedores                                                            */
+/*  Hoja propia del formulario. Se carga después de Bootstrap 4.5 y Select2 para         */
+/*  sobrescribirlos. Valores tomados de diseno-referencia/1-proveedores-formulario.     */
+/* ===================================================================================== */
+
+:root {
+  /* Color */
+  --ink: #172036;
+  --text-2: #3d4659;
+  --muted: #5a6478;
+  --brand: #2b3a9e;
+  --brand-hover: #1c2770;
+  --brand-soft: #e3e7fb;
+  --expediente: #1f2a7a;
+  --exp-line: #3a4696;
+  --exp-text: #c9d1ff;
+  --exp-icon: #9aa6f0;
+  --exp-ok: #7fe0b0;
+  --exp-warn: #ffd28a;
+  --exp-error: #ffb4a8;
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --readonly: #f2f4fa;
+  --border: #b9c1cf;
+  --divider: #e1e5ec;
+  --ok: #1d7a4e;
+  --warn: #8a5200;
+  --warn-bg: #fff4e5;
+  --warn-border: #e0a44a;
+  --warn-text: #6b3f00;
+  --error: #b42318;
+  --error-bg: #fdecea;
+  --error-text: #8c1c13;
+  --chip-req-text: #8a2a12;
+  --chip-req-bg: #fce9e3;
+  --chip-opc-text: #3d4659;
+  --chip-opc-bg: #edf0f5;
+  --focus: #8c9bff;
+
+  /* Tipografía */
+  --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+}
+
+/* ------------------------------------  Base  ----------------------------------------- */
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-x: hidden;
+}
+a {
+  color: var(--brand);
+}
+a:hover {
+  color: var(--brand-hover);
+}
+
+/* Foco visible: anillo de 3 px con 2 px de separación */
+.control:focus,
+.segmento:focus-visible,
+button:focus-visible,
+a:focus-visible,
+.file:focus-visible,
+.casilla input:focus-visible,
+.select2-container--focus .select2-selection,
+.select2-container--open .select2-selection {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* --------------------------------  Estructura  --------------------------------------- */
+
+.pagina {
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 32px 24px 72px;
+}
+
+.formatos {
+  clear: both;
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: var(--readonly);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 15px;
+}
+.formatos-titulo {
+  color: var(--muted);
+}
+.formatos a {
+  font-weight: 700;
+}
+
+/* Sólo el formulario, centrado */
+.contenido {
+  max-width: 820px;
+  margin: 0 auto;
+}
+#formulario {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* -------------------------------  Pasos  --------------------------------------------- */
+
+.pasos {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+}
+.paso {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 4px solid var(--border);
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.paso-numero {
+  font-weight: 800;
+}
+.paso-nombre {
+  overflow-wrap: anywhere;
+}
+.paso--hecho {
+  border-top-color: var(--brand);
+}
+.paso--actual {
+  border-top-color: var(--brand);
+  color: var(--ink);
+  font-weight: 700;
+}
+.pasos-nav {
+  clear: both;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--divider);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+}
+.pasos-nav .btn-siguiente {
+  margin-left: auto;
+}
+.btn-anterior {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 16px;
+}
+.envio .btn-anterior {
+  min-height: 52px;
+}
+.contenido:not(.subiendo) .seccion.paso-oculto {
+  display: none;
+}
+.subiendo .pasos,
+.subiendo .pasos-nav,
+.subiendo .btn-anterior {
+  display: none;
+}
+
+/* -----------------------------  Sección numerada  ------------------------------------ */
+
+.seccion {
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  border-radius: 14px;
+  padding: 28px 32px;
+}
+.seccion > legend {
+  float: left;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--ink);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.seccion-numero {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+.seccion-cuerpo {
+  clear: both;
+  padding-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.seccion-cuerpo--grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+/* Autorización y envío, al final de la sección de documentos */
+.bloque-envio {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--divider);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.ancho-completo {
+  grid-column: 1 / -1;
+}
+/* Grupos que muestra u oculta el JS dentro de la grilla: no crean caja propia */
+.grupo {
+  display: contents;
+}
+
+/* ---------------------------------  Campos  ------------------------------------------ */
+
+.campo {
+  min-width: 0;
+}
+.campo--angosto {
+  max-width: 420px;
+}
+.etiqueta {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.control {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+}
+.ayuda {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.ayuda:empty {
+  display: none;
+}
+.ayuda--sola {
+  margin: 0;
+}
+#ayudaIdentificacion {
+  margin-top: -10px;
+}
+
+/* Número + DV en la misma celda */
+.campo-id {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+#cedula {
+  flex: 1;
+}
+.campo-nit {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+.campo-numero {
+  flex: 1;
+}
+.campo-dv {
+  flex: none;
+  width: 84px;
+}
+
+/* Texto fijo en caja gris (p. ej. talleres) */
+.nota-gris {
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--readonly);
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Mayúsculas en los campos de texto (no aplica a correos) */
+#formulario input[type="text"]:not(.email-input) {
+  text-transform: uppercase;
+}
+#formulario input::placeholder {
+  text-transform: none;
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* ---------------------------  Selector segmentado  ----------------------------------- */
+/* Los botones alimentan un <select> oculto con el mismo id que lee el JS.               */
+
+.segmentado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.segmento {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.segmento[aria-pressed="true"] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.segmentado-select {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* --------------------------------  Documentos  --------------------------------------- */
+
+.docs-intro {
+  clear: both;
+  margin: 0;
+  padding-top: 14px;
+  font-size: 15px;
+}
+.docs-lista {
+  margin-top: 12px;
+}
+.doc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0;
+  border-top: 1px solid var(--divider);
+}
+.doc-info {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+.doc-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.doc-nombre {
+  font-size: 16px;
+  font-weight: 700;
+}
+.chip {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  padding: 3px 9px;
+  border-radius: 20px;
+}
+.chip:empty {
+  display: none;
+}
+.chip--obligatorio {
+  color: var(--chip-req-text);
+  background: var(--chip-req-bg);
+}
+.chip--opcional {
+  color: var(--chip-opc-text);
+  background: var(--chip-opc-bg);
+}
+.requisito-ia {
+  margin: 6px 0 0;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.requisito-ia svg {
+  flex: none;
+  margin-top: 2px;
+}
+.doc-control {
+  flex: 0 1 320px;
+  min-width: 0;
+}
+.doc-control .ayuda {
+  margin-top: 4px;
+}
+
+/* Input de archivo nativo con el botón estilizado */
+.file {
+  width: 100%;
+  max-width: 100%;
+  font: inherit;
+  font-size: 14px;
+  color: var(--muted);
+}
+.file::file-selector-button {
+  height: 40px;
+  padding: 0 14px;
+  margin-right: 12px;
+  border: 1.5px solid var(--brand);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--brand);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.file::-webkit-file-upload-button {
+  height: 40px;
+  padding: 0 14px;
+  margin-right: 12px;
+  border: 1.5px solid var(--brand);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--brand);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Estado de cada documento (lo pinta archivos.js con los iconos del diseño 2) */
+.estado-archivo {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.estado-archivo:empty {
+  display: none;
+}
+.estado-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+}
+.estado-icono {
+  flex: none;
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+}
+.estado-info {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.estado-doc {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.estado-meta {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.estado-texto {
+  font-size: 15px;
+  font-weight: 700;
+}
+.estado--ok {
+  color: var(--ok);
+}
+.estado--cargando {
+  color: var(--brand);
+}
+.estado--esperando {
+  color: var(--warn);
+  font-variant-numeric: tabular-nums;
+}
+.estado--error {
+  color: var(--error);
+}
+.estado--aviso {
+  color: var(--warn);
+}
+.estado--finanzas,
+.estado--pendiente {
+  color: var(--muted);
+}
+.estado-extra {
+  margin-left: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.estado-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.estado-nota {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.caja-error {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--error-bg);
+  color: var(--error-text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.spin {
+  animation: girar 1s linear infinite;
+}
+
+/* En el formulario la fila ya muestra el nombre y el archivo: el estado va debajo, sin repetirlos */
+.contenido:not(.subiendo) .estado-info,
+.contenido:not(.subiendo) .solo-subida {
+  display: none;
+}
+.contenido:not(.subiendo) .estado-fila {
+  gap: 10px;
+}
+.contenido:not(.subiendo) .estado-icono {
+  width: 20px;
+  height: 20px;
+}
+.contenido:not(.subiendo) .estado-icono svg {
+  width: 20px;
+  height: 20px;
+}
+.contenido:not(.subiendo) .estado-extra {
+  margin-left: 30px;
+}
+.subiendo .solo-formulario {
+  display: none;
+}
+
+/* ---------------------------------  Botones  ----------------------------------------- */
+
+.btn-principal {
+  height: 52px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--brand);
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn-principal:hover {
+  background: var(--brand-hover);
+}
+.btn-principal:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn-principal:disabled:hover {
+  background: var(--brand);
+}
+.btn-principal--chico {
+  height: 44px;
+  padding: 0 20px;
+  font-size: 16px;
+}
+.btn-secundario {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--brand);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--brand);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-terciario {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* --------------------------  Autorización y envío  ----------------------------------- */
+
+.casilla {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 0 12px;
+  align-items: start;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.casilla input {
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+.casilla label {
+  margin: 0;
+  cursor: pointer;
+}
+.envio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.envio .ayuda {
+  margin: 0;
+  max-width: 460px;
+}
+.nota-subida,
+.envio.trabajando .ayuda,
+.subiendo .envio.trabajando .nota-subida {
+  display: none;
+}
+.estado-envio {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--brand);
+}
+.estado-envio:empty {
+  display: none;
+}
+
+/* Trampa para bots: fuera de pantalla, nunca visible */
+.trampa {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* --------------------------  Errores junto a los campos  ----------------------------- */
+
+.control.is-invalid,
+.select2-container .select2-selection.is-invalid {
+  border-color: var(--error);
+}
+.segmentado.is-invalid .segmento:not([aria-pressed="true"]) {
+  border-color: var(--error);
+}
+.casilla input.is-invalid {
+  outline: 2px solid var(--error);
+  outline-offset: 2px;
+}
+.mensaje-campo {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--error);
+}
+.casilla .mensaje-campo {
+  grid-column: 2;
+}
+
+/* -------------------------  Alertas y confirmación  ---------------------------------- */
+
+.alerta {
+  box-sizing: border-box;
+  border-radius: 12px;
+  padding: 18px 20px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.alerta:focus {
+  outline: none;
+}
+.alerta > svg {
+  flex: none;
+  margin-top: 1px;
+}
+.alerta-cuerpo {
+  min-width: 0;
+}
+.alerta-titulo {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+.alerta-texto {
+  margin: 4px 0 0;
+}
+.alerta-lista {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+.alerta .btn-secundario {
+  margin-top: 12px;
+}
+.alerta--aviso {
+  background: var(--warn-bg);
+  border: 1.5px solid var(--warn-border);
+  color: var(--warn-text);
+}
+.alerta--error {
+  background: var(--error-bg);
+  border: 1.5px solid var(--error);
+  color: var(--error-text);
+}
+#errorCatalogo {
+  max-width: 820px;
+  margin: 0 auto 20px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.confirmacion {
+  max-width: 880px;
+  margin: 40px auto 0;
+}
+.expediente-pestana {
+  display: inline-block;
+  padding: 10px 18px 8px;
+  background: var(--expediente);
+  color: var(--exp-text);
+  border-radius: 12px 12px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.confirmacion-panel {
+  background: var(--expediente);
+  color: #fff;
+  border-radius: 0 16px 16px 16px;
+  padding: 40px 44px;
+}
+.numero-registro {
+  margin: 0;
+  font-size: 88px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.confirmacion-texto {
+  margin: 16px 0 0;
+  max-width: 460px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: #dce1ff;
+}
+
+/* --------------------------------  Select2  ------------------------------------------ */
+/* Mismo aspecto que .control: 48 px, borde 1.5 px, radio 8 px, 16 px de letra.          */
+
+.select2-container--default .select2-selection--single {
+  height: 48px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+  line-height: 45px;
+  padding-left: 14px;
+  padding-right: 36px;
+  font-size: 16px;
+  color: var(--ink);
+}
+.select2-container--default .select2-selection--single .select2-selection__placeholder {
+  color: var(--muted);
+}
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+  height: 45px;
+  right: 8px;
+}
+.select2-dropdown {
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--font);
+  font-size: 16px;
+  color: var(--ink);
+  overflow: hidden;
+}
+.select2-search--dropdown {
+  padding: 8px;
+}
+.select2-container--default .select2-search--dropdown .select2-search__field {
+  height: 40px;
+  padding: 0 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+}
+.select2-results__option {
+  padding: 10px 14px;
+}
+.select2-container--default .select2-results__option[aria-selected="true"] {
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+  background: var(--brand);
+  color: #fff;
+}
+
+/* --------------------------  Carga y aviso de scroll  -------------------------------- */
+
+.spinner {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  vertical-align: middle;
+  border: 3px solid var(--divider);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+.spinner-sm {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Sin movimiento continuo: el spinner queda fijo y el texto dice qué pasa */
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .spin {
+    animation: none;
+  }
+}
+
+/* ------------------------------  Modo subida  ---------------------------------------- */
+/* Tras crear el borrador: cabecera de subida, sólo la tarjeta de documentos y el botón.  */
+
+.cabecera-subida {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 24px 0 32px;
+}
+.cabecera-subida-numero {
+  margin: 0;
+  font-size: 16px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cabecera-subida h1 {
+  margin: 8px 0 0;
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 800;
+}
+.cabecera-subida h1:focus {
+  outline: none;
+}
+.cabecera-subida-texto {
+  margin: 12px 0 0;
+  max-width: 640px;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.cabecera-subida-corregir {
+  margin: 8px 0 0 -10px;
+}
+
+.subiendo .seccion--datos {
+  display: none;
+}
+.subiendo .seccion--docs {
+  padding: 8px 32px;
+}
+.subiendo .seccion--docs > legend,
+.subiendo .docs-intro,
+.subiendo .doc-info,
+.subiendo .doc-control,
+.subiendo .doc--sin-uso {
+  display: none;
+}
+/* La primera fila visible no lleva línea arriba (las demás sí) */
+.subiendo .docs-lista {
+  position: relative;
+  margin-top: 0;
+}
+.subiendo .docs-lista::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--surface);
+  z-index: 1;
+}
+.subiendo .doc {
+  padding: 20px 0;
+}
+.subiendo .bloque-envio {
+  margin-top: 0;
+  padding: 20px 0;
+}
+.subiendo .bloque-envio .casilla,
+.subiendo .nota-formulario {
+  display: none;
+}
+.subiendo .nota-subida {
+  display: block;
+}
+
+/* --------------------------------  Responsive  --------------------------------------- */
+
+@media (max-width: 600px) {
+  .pagina {
+    padding: 16px 12px 48px;
+  }
+  /* En móvil sólo se ve el nombre del paso actual */
+  .paso:not(.paso--actual) .paso-nombre {
+    display: none;
+  }
+  .seccion {
+    padding: 24px 20px;
+  }
+  .confirmacion-panel {
+    padding: 28px 24px;
+  }
+  .cabecera-subida h1 {
+    font-size: 32px;
+  }
+  .subiendo .seccion--docs {
+    padding: 8px 20px;
+  }
+  /* Fila de estado: icono a la izquierda; nombre, archivo y estado apilados al lado */
+  .subiendo .estado-fila {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 4px 12px;
+    align-items: start;
+  }
+  .subiendo .estado-texto {
+    grid-column: 2;
+  }
+  .subiendo .estado-extra {
+    margin-left: 36px;
+  }
+  .numero-registro {
+    font-size: 56px;
+  }
+}
